@@ -12,6 +12,8 @@
 - A generated local `JWT_SECRET` was added to the ignored `.env`; `.env.example` contains only a placeholder.
 - Board and card tables with owner and board foreign keys, cascade deletion, timestamps, and indexes.
 - Authenticated board and nested card CRUD endpoints. Every query scopes access to the signed-in board owner; cards use `todo`, `doing`, or `done`, start at version 1, and increment their version on each update.
+- React + TypeScript frontend in `client/`, built with Vite and configured to proxy `/api` to the Express server on port 3000.
+- Sign-up/login screens, logout, board list/create/delete, a three-column board view, and card create/edit/delete/move controls. The client shows loading, empty, and error states, confirms destructive actions, and clears an expired/invalid token before redirecting to login.
 
 ## Why
 
@@ -19,11 +21,13 @@ The server and local database foundation let the project start and connect to Po
 
 ## Try it locally
 
-1. Copy `.env.example` to `.env` and replace the local password placeholder with a password of your choice in both `POSTGRES_PASSWORD` and `DATABASE_URL`.
-2. Run `npm install`.
+1. Copy `.env.example` to `.env` and replace the local password placeholder in both `POSTGRES_PASSWORD` and `DATABASE_URL`; set a random `JWT_SECRET` of at least 32 characters.
+2. Run `npm install` and `npm install --prefix client`.
 3. Start PostgreSQL with `docker compose up -d db`.
-4. Run `npm run db:migrate` to create the users table and initialize migration tracking.
-5. Run `npm run dev` and open `http://localhost:3000/health`. A connected database returns `{"status":"ok","database":"connected"}`.
+4. Run `npm run db:migrate` to create the database tables.
+5. In one terminal, run `npm run dev` to start the API on port 3000.
+6. In another terminal, run `npm run dev:client` to start Vite on port 5173.
+7. Open **http://localhost:5173**. Vite forwards `/api` requests to the API on port 3000. The API health check is at `http://localhost:3000/health`.
 
 Auth endpoints:
 
@@ -41,11 +45,12 @@ Manual board/card checks completed against the local server and database: board 
 
 Manual auth checks completed: successful sign-up and login, no password fields in responses, duplicate email (including different letter casing) rejected, malformed input rejected, wrong email and wrong password return the same `401` error, and the protected route rejects missing/invalid tokens and accepts a valid token. These checks were run against the local server and database; there is not yet a persistent automated test suite.
 
+Frontend integration checks completed through the Vite `/api` proxy: sign-up, token verification, rejected wrong credentials and invalid status, board create/list/delete, card create/edit/move through all statuses/list/delete, and token rejection. The temporary test account and its data were removed. Both the server and client production builds passed. UI interaction coverage is still manual; there is no persistent automated browser test suite yet.
+
 For local PostgreSQL, Compose maps host port `5433` to container port `5432`. Host port `5432` was already occupied, so `docker-compose.yml` and `DATABASE_URL` in `.env` and `.env.example` were changed to use `5433`; the database container still listens on `5432`. Keep `DATABASE_URL` pointed at `localhost:5433` when using the Compose database. The current local `.env` already has a generated `JWT_SECRET`; when setting up a new checkout, add a random secret of at least 32 characters in place of the `.env.example` placeholder.
 
 ## Left to do
 
-- Set up the React + TypeScript client.
 - Add shared-board roles and permissions beyond owner-only access.
 - Decide whether the app also needs refresh tokens, account verification, or password reset flows.
 - Add WebSocket live updates and a defined strategy for concurrent edits and conflicts.

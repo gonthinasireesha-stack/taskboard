@@ -4,7 +4,10 @@
   "type": "module",
   "scripts": {
     "dev": "tsx watch server/src/index.ts",
-    "build": "tsc -p server/tsconfig.json",
+    "dev:client": "npm --prefix client run dev",
+    "build:server": "tsc -p server/tsconfig.json",
+    "build:client": "npm --prefix client run build",
+    "build": "npm run build:server && npm run build:client",
     "start": "node server/dist/index.js",
     "db:migrate": "tsx server/src/db/migrate.ts"
   },

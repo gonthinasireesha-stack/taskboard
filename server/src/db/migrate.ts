@@ -1,9 +1,9 @@
 import "dotenv/config";
 import { readdir, readFile } from "node:fs/promises";
-import { fileURLToPath } from "node:url";
+import { resolve } from "node:path";
 import { pool } from "./pool.js";
 
-const migrationsDirectory = fileURLToPath(new URL("./migrations/", import.meta.url));
+const migrationsDirectory = resolve(process.cwd(), "server/src/db/migrations");
 
 async function migrate(): Promise<void> {
   await pool.query(`
@@ -24,7 +24,7 @@ async function migrate(): Promise<void> {
     );
     if (alreadyApplied.rowCount) continue;
 
-    const sql = await readFile(new URL(`./migrations/${file}`, import.meta.url), "utf8");
+    const sql = await readFile(resolve(migrationsDirectory, file), "utf8");
     const client = await pool.connect();
     try {
       await client.query("BEGIN");

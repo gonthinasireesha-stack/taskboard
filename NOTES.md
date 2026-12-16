@@ -13,6 +13,8 @@
 - Board and card tables with owner and board foreign keys, cascade deletion, timestamps, and indexes.
 - Authenticated board and nested card CRUD endpoints. Every query scopes access to the signed-in board owner; cards use `todo`, `doing`, or `done`, start at version 1, and increment their version on each update.
 - React + TypeScript frontend in `client/`, built with Vite and configured to proxy `/api` to the Express server on port 3000.
+- Production server mode serves the built `client/dist` assets from Express, falls back to `index.html` for frontend routes such as refreshed board URLs, and leaves `/api` and `/health` routing intact. The server binds to `0.0.0.0` using Render's `PORT` environment variable (defaulting to 3000 locally).
+- The production migration command runs the compiled migration runner with Node. Build first so `server/dist/db/migrate.js` exists; migration SQL remains in `server/src/db/migrations` in the repository.
 - Sign-up/login screens, logout, board list/create/delete, a three-column board view, and card create/edit/delete/move controls. The client shows loading, empty, and error states, confirms destructive actions, and clears an expired/invalid token before redirecting to login.
 
 ## Why
@@ -24,10 +26,21 @@ The server and local database foundation let the project start and connect to Po
 1. Copy `.env.example` to `.env` and replace the local password placeholder in both `POSTGRES_PASSWORD` and `DATABASE_URL`; set a random `JWT_SECRET` of at least 32 characters.
 2. Run `npm install` and `npm install --prefix client`.
 3. Start PostgreSQL with `docker compose up -d db`.
-4. Run `npm run db:migrate` to create the database tables.
-5. In one terminal, run `npm run dev` to start the API on port 3000.
-6. In another terminal, run `npm run dev:client` to start Vite on port 5173.
-7. Open **http://localhost:5173**. Vite forwards `/api` requests to the API on port 3000. The API health check is at `http://localhost:3000/health`.
+4. Run `npm run build` to build both apps and the server migration runner.
+5. Run `npm run db:migrate` to create the database tables.
+6. In one terminal, run `npm run dev` to start the API on port 3000.
+7. In another terminal, run `npm run dev:client` to start Vite on port 5173.
+8. Open **http://localhost:5173**. Vite forwards `/api` requests to the API on port 3000. The API health check is at `http://localhost:3000/health`.
+
+### Render single web service
+
+- Keep the service root directory at the repository root so both the server and `client/` files are available.
+- Build command: `npm ci --include=dev && npm ci --prefix client --include=dev && npm run build`.
+- Start command: `npm start` (runs `node server/dist/index.js`).
+- Migration command: `npm run db:migrate`, after the build has completed. Configure this as Render's pre-deploy command when the selected service plan supports it. Render only offers pre-deploy commands on paid services; on a free service, append `&& npm run db:migrate` to the build command instead.
+- Set `DATABASE_URL` to the Render PostgreSQL internal URL and `JWT_SECRET` to a new random secret in the Render service's environment variables. Do not copy the local `.env` file to the repo or publish its values.
+- The single web service serves the browser app and its `/api` endpoints on the same origin, so no production API URL or CORS setting is needed.
+- Production smoke checks after `npm run build` and `npm start`: `/` returned the app HTML, `/boards/sample-refresh` returned the app HTML after a simulated page refresh, `/health` returned `200` with the database connected, and `/api/not-a-route` remained a `404` rather than falling through to the frontend. `npm run db:migrate` also exited successfully against the configured local database.
 
 Auth endpoints:
 
